@@ -1,0 +1,38 @@
+name: Deploy death collection to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble game archive
+        run: |
+          cat game.zip.part-00 game.zip.part-01 game.zip.part-02 game.zip.part-03 > /tmp/game.zip
+          unzip -tq /tmp/game.zip
+          mkdir -p _site
+          unzip -q /tmp/game.zip -d _site
+          test -f _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
